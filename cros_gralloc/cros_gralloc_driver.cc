@@ -491,8 +491,11 @@ int32_t cros_gralloc_driver::lock(buffer_handle_t handle, int32_t acquire_fence,
 	}
 
 	if (!is_running_with_software_rendering_) {
-		if ((hnd->usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK)) ==
-		    0) {
+		bool cpu_usage =
+		    hnd->usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK);
+		/* Video encoder buffers are CPU readable, see b/30054495. */
+		bool cpu_flags = hnd->use_flags & (BO_USE_SW_READ_OFTEN | BO_USE_SW_READ_RARELY);
+		if (!cpu_usage && !cpu_flags) {
 			ALOGE("Attempted to lock() a buffer that was not allocated with a "
 			      "BufferUsage::CPU_* usage.");
 			return -EINVAL;
